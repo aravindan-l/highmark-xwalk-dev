@@ -33,6 +33,30 @@
             {
               "name": "Highlight",
               "value": "highlight"
+            },
+            {
+              "name": "Light",
+              "value": "light"
+            },
+            {
+              "name": "Dark",
+              "value": "dark"
+            },
+            {
+              "name": "Centered",
+              "value": "centered"
+            },
+            {
+              "name": "Split",
+              "value": "split"
+            },
+            {
+              "name": "CTA",
+              "value": "cta"
+            },
+            {
+              "name": "Flush",
+              "value": "flush"
             }
           ]
         }
@@ -44,19 +68,25 @@
       "id": "section",
       "components": [
         "accordion",
+        "breadcrumb",
         "button",
         "cards",
         "carousel",
         "columns",
         "embed",
-        "fragment",
+        "feature-cards",
+        "feature-tabs",
         "form",
+        "fragment",
         "hero",
         "image",
+        "news-cards",
+        "quick-links",
         "quote",
         "search",
-        "tabs",
+        "section-nav",
         "table",
+        "tabs",
         "text",
         "title",
         "video"

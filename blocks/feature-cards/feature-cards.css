@@ -1,0 +1,72 @@
+main .feature-cards > ul {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .feature-cards .feature-cards-card {
+  border: 1px solid var(--color-navy-line);
+  border-radius: var(--radius-m);
+  padding: 28px 28px 32px;
+  background: var(--color-navy-2);
+  color: #fff;
+}
+
+main .feature-cards .feature-cards-icon {
+  display: inline-flex;
+  color: var(--color-mint);
+}
+
+main .feature-cards .feature-cards-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+main .feature-cards h3 {
+  margin: 18px 0 16px;
+  color: #fff;
+  font-size: var(--heading-font-size-m);
+  font-weight: 600;
+}
+
+main .feature-cards .feature-cards-body ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .feature-cards .feature-cards-body li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--color-muted-on-dark);
+  font-size: var(--body-font-size-s);
+  line-height: 1.5;
+}
+
+main .feature-cards .feature-cards-body li > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  color: var(--color-mint);
+}
+
+main .feature-cards .feature-cards-body a:any-link {
+  color: #e3ecee;
+}
+
+main .feature-cards .feature-cards-body a:hover {
+  color: var(--color-mint);
+}
+
+@media (width >= 900px) {
+  main .feature-cards > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

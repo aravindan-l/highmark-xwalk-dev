@@ -1,0 +1,145 @@
+{
+  "metadata": {
+    "projectType": "xwalk"
+  },
+  "templates": [
+    {
+      "name": "wholecare",
+      "urls": [
+        "https://providers.highmark.com/wholecare"
+      ],
+      "representativeUrl": "https://providers.highmark.com/wholecare",
+      "description": "Highmark Wholecare provider resource center landing page, rebuilt in the modernized design (dark hero, in-page tabs, quick links, update tabs, resource cards, newsfeed, resources accordion, CTA).",
+      "urlPattern": "/*",
+      "blocks": [
+        {
+          "name": "hero",
+          "instances": [
+            ".secondary-banner .secondaryBannerContent"
+          ]
+        },
+        {
+          "name": "quick-links",
+          "instances": [
+            "#quickLinksMenuContainer"
+          ]
+        },
+        {
+          "name": "feature-tabs",
+          "instances": [
+            "#notificationBlockContent"
+          ]
+        },
+        {
+          "name": "feature-cards",
+          "instances": [
+            "nav.mainNav > ul.firstLevel > li.linkTwo"
+          ]
+        },
+        {
+          "name": "news-cards",
+          "instances": [
+            ".newscards .newscards-section"
+          ]
+        },
+        {
+          "name": "accordion",
+          "instances": [
+            "nav.mainNav > ul.firstLevel > li.linkThree"
+          ]
+        }
+      ],
+      "sections": [
+        {
+          "id": "s1",
+          "name": "hero",
+          "selector": [
+            ".secondary-banner"
+          ],
+          "style": "flush",
+          "blocks": [
+            "breadcrumb",
+            "hero"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s2",
+          "name": "section-nav",
+          "selector": [],
+          "style": "flush",
+          "blocks": [
+            "section-nav"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s3",
+          "name": "quick-links",
+          "selector": [
+            ".quick-links-menu"
+          ],
+          "style": "light, centered",
+          "blocks": [
+            "quick-links"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s4",
+          "name": "updates",
+          "selector": [
+            ".notificationBlockContent"
+          ],
+          "style": null,
+          "blocks": [
+            "feature-tabs"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s5",
+          "name": "resource-centers",
+          "selector": [],
+          "style": "dark",
+          "blocks": [
+            "feature-cards"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s6",
+          "name": "newsfeed",
+          "selector": [
+            ".newscards"
+          ],
+          "style": null,
+          "blocks": [
+            "news-cards"
+          ],
+          "defaultContent": [
+            ".view-all-button"
+          ]
+        },
+        {
+          "id": "s7",
+          "name": "provider-resources",
+          "selector": [],
+          "style": "light, split",
+          "blocks": [
+            "accordion"
+          ],
+          "defaultContent": []
+        },
+        {
+          "id": "s8",
+          "name": "cta",
+          "selector": [],
+          "style": "cta",
+          "blocks": [],
+          "defaultContent": []
+        }
+      ]
+    }
+  ]
+}

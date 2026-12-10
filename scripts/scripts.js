@@ -133,6 +133,25 @@ export function decorateButtons(element) {
 }
 
 /**
+ * Marks short paragraphs above a heading as eyebrow labels and the paragraph below
+ * a section heading as its intro line.
+ * @param {Element} main The container element
+ */
+function decorateEyebrows(main) {
+  main.querySelectorAll('p + h1, p + h2').forEach((heading) => {
+    const p = heading.previousElementSibling;
+    const text = p.textContent.trim();
+    if (text && text.length <= 48 && !p.querySelector('a, img, picture')) {
+      p.classList.add('eyebrow');
+    }
+  });
+  // the paragraph right after a section heading is its intro line
+  main.querySelectorAll('.default-content-wrapper h2 + p, main > div > h2 + p').forEach((p) => {
+    if (!p.querySelector('a, img, picture')) p.classList.add('section-intro');
+  });
+}
+
+/**
  * Decorates the main element.
  * @param {Element} main The main element
  */
@@ -140,6 +159,7 @@ export function decorateButtons(element) {
 export function decorateMain(main) {
   // hopefully forward compatible button decoration
   decorateButtons(main);
+  decorateEyebrows(main);
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);

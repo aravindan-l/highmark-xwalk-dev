@@ -1,65 +1,91 @@
-.accordion details {
-  border: 1px solid #dadada;
+.accordion {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-m);
+  background: #fff;
 }
 
-/* stylelint-disable-next-line no-descending-specificity */
 .accordion details + details {
-  margin-top: 24px;
-}
-
-.accordion details p {
-  margin-bottom: 0.8em;
+  border-top: 1px solid var(--color-line);
 }
 
 .accordion details summary {
   position: relative;
-  padding: 0 16px;
-  padding-right: 46px;
+  padding: 18px 56px 18px 20px;
+  color: var(--color-ink);
+  font-size: var(--body-font-size-s);
+  font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
   list-style: none;
-  overflow: auto;
   transition: background-color 0.2s;
 }
 
-.accordion details[open] summary {
-  background-color: var(--light-color);
-}
-
-.accordion details summary:focus,
+.accordion details summary:focus-visible,
 .accordion details summary:hover {
-  background-color: var(--light-color);
+  background-color: var(--color-surface);
 }
 
 .accordion details summary::-webkit-details-marker {
   display: none;
 }
 
+/* plus / minus indicator */
+.accordion details summary::before,
 .accordion details summary::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: 18px;
-  transform: translateY(-50%) rotate(135deg);
-  width: 6px;
-  height: 6px;
-  border: 2px solid;
-  border-width: 2px 2px 0 0;
+  right: 22px;
+  width: 12px;
+  height: 1.5px;
+  background: var(--color-teal);
   transition: transform 0.2s;
 }
 
+.accordion details summary::after {
+  transform: rotate(90deg);
+}
+
 .accordion details[open] summary::after {
-  transform: translateY(-50%) rotate(-45deg);
+  transform: rotate(0deg);
 }
 
 .accordion details .accordion-item-body {
-  padding: 0 16px;
+  padding: 0 20px 20px;
+  color: var(--color-muted);
+  font-size: var(--body-font-size-s);
 }
 
-.accordion details:not([open]) .accordion-item-body {
-  display: none;
+.accordion details .accordion-item-body > :first-child {
+  margin-top: 0;
 }
 
-.accordion details[open] .accordion-item-body {
-  border-top: 1px solid #dadada;
-  background-color: var(--background-color);
+.accordion details .accordion-item-body ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accordion details .accordion-item-body li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.accordion details .accordion-item-body li::before {
+  content: '';
+  position: absolute;
+  top: 0.65em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-mint);
+}
+
+.accordion details .accordion-item-body a:any-link {
+  color: var(--color-teal);
+  font-weight: 500;
 }

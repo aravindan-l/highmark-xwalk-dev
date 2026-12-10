@@ -1,0 +1,49 @@
+main > .section.section-nav-sticky {
+  position: sticky;
+  top: var(--nav-height);
+  z-index: 5;
+  padding: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: #fff;
+}
+
+main .section-nav-container > .section-nav-wrapper {
+  padding: 0;
+}
+
+main .section-nav ul {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0 24px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+main .section-nav a:any-link {
+  display: block;
+  padding: 16px 0 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-ink);
+  font-size: var(--body-font-size-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+main .section-nav a:hover {
+  color: var(--color-teal);
+  text-decoration: none;
+}
+
+main .section-nav a[aria-current='true'] {
+  border-bottom-color: var(--color-teal);
+  color: var(--color-teal);
+  font-weight: 600;
+}
+
+@media (width >= 900px) {
+  main .section-nav ul {
+    padding: 0 32px;
+  }
+}
