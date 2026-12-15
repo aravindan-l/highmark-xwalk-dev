@@ -43,6 +43,14 @@
               "value": "dark"
             },
             {
+              "name": "Band",
+              "value": "band"
+            },
+            {
+              "name": "CTA",
+              "value": "cta"
+            },
+            {
               "name": "Centered",
               "value": "centered"
             },
@@ -51,14 +59,17 @@
               "value": "split"
             },
             {
-              "name": "CTA",
-              "value": "cta"
-            },
-            {
               "name": "Flush",
               "value": "flush"
             }
           ]
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "id",
+          "label": "Anchor ID",
+          "description": "In-page link target, e.g. updates (used by Section Nav)"
         }
       ]
     }
@@ -71,6 +82,9 @@
         "breadcrumb",
         "button",
         "cards",
+        "cards-articles",
+        "cards-links",
+        "cards-updates",
         "carousel",
         "columns",
         "embed",
@@ -79,6 +93,7 @@
         "form",
         "fragment",
         "hero",
+        "hero-feature",
         "image",
         "news-cards",
         "quick-links",

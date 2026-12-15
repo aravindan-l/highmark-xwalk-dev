@@ -2,54 +2,25 @@
 /* global WebImporter */
 
 /**
- * Sections for the modernized Highmark Wholecare page.
+ * Sections for the modernized Highmark Wholecare page (wholecare-modern design).
  *
- * beforeTransform: records source links the parsers and sections need (provider directory,
- * join-our-network, newsfeed "view all") on params.wholecare.
+ * beforeTransform: records source links the sections need (join-our-network, newsfeed
+ * "view all") on params.wholecare.
  *
- * afterTransform: the new design orders content differently from the source page, so this
- * rebuilds <main> from the parsed block tables in the design's order, adding each section's
- * intro (eyebrow, heading, intro line), the breadcrumb, the in-page section nav, the closing
- * call to action and the section metadata (styles).
+ * afterTransform: rebuilds <main> from the parsed block tables in the design's order:
+ *   1. hero-feature
+ *   2. section-nav (Latest updates / Quick links / Newsfeed)
+ *   3. Latest updates      (style light, id updates)      cards-updates
+ *   4. Quick links         (style dark,  id quick-links)  cards-links
+ *   5. Newsfeed            (id newsfeed)                  cards-articles + "View all news"
+ *   6. Join our network    (style band, cta)
+ * and asks the import script to add "Theme: engen, wholecare-modern" to the page metadata.
  */
-const slug = (text) => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-const INTROS = {
-  'quick-links': {
-    nav: 'Quick links',
-    eyebrow: 'Quick links',
-    heading: 'Provider tools at your fingertips',
-    text: 'Jump straight to the manuals, policy searches and payment policies you use most.',
-    style: 'light, centered',
-  },
-  'feature-tabs': {
-    nav: 'Updates',
-    eyebrow: 'Important updates',
-    heading: 'What’s changing for providers in 2027',
-    text: 'Key dates, requirements and new services that affect how you care for Wholecare members.',
-  },
-  'feature-cards': {
-    nav: 'Resource centers',
-    eyebrow: 'Resource centers',
-    heading: 'Medicaid and Medicare resources, all in one place',
-    text: 'Forms, guidelines, policies and provider manuals for both of our plans.',
-    style: 'dark',
-  },
-  'news-cards': {
-    nav: 'Newsfeed',
-    eyebrow: 'Newsfeed',
-    heading: 'Latest news for Wholecare providers',
-    text: 'Policy updates, programs and billing guidance from the Highmark Wholecare team.',
-  },
-  accordion: {
-    nav: 'Provider resources',
-    eyebrow: 'Provider resources',
-    heading: 'Tools and guidance for your practice',
-    text: 'Clinical guidelines, compliance, programs, training, administrative tools and newsletters.',
-    style: 'light, split',
-  },
-};
-const ORDER = ['quick-links', 'feature-tabs', 'feature-cards', 'news-cards', 'accordion'];
+const SECTIONS = [
+  { block: 'cards-updates', id: 'updates', nav: 'Latest updates', eyebrow: 'Provider notices', heading: 'Latest updates', style: 'light' },
+  { block: 'cards-links', id: 'quick-links', nav: 'Quick links', eyebrow: 'Quick links', heading: 'Tools and resources for providers', style: 'dark' },
+  { block: 'cards-articles', id: 'newsfeed', nav: 'Newsfeed', eyebrow: 'Provider news', heading: 'Newsfeed' },
+];
 
 function absolute(href, base) {
   try { return new URL(href, base).href; } catch (e) { return href; }
@@ -57,27 +28,23 @@ function absolute(href, base) {
 
 function capture(element, payload) {
   const { params } = payload;
-  const base = params.originalURL;
-  const byText = (re) => Array.from(element.querySelectorAll('a[href]')).find((a) => re.test(a.textContent.trim()));
-  const directory = byText(/^Provider Directory$/i);
   const join = element.querySelector('.secondaryBannerContent a.buttonComponent, a#joinournetwork');
   const viewAll = element.querySelector('.newscards a.view-all-button');
   params.wholecare = {
-    providerDirectory: directory ? absolute(directory.getAttribute('href'), base) : '',
     joinNetwork: join ? join.getAttribute('href') : '/wholecare/join-our-network/getting-started',
-    viewAll: viewAll ? viewAll.getAttribute('href') : '',
+    viewAll: viewAll ? viewAll.getAttribute('href').replace(/\.html$/, '') : '/wholecare/provider-newsletters/wholecare-newsfeed',
   };
 }
 
 function rebuild(main, payload) {
   const { document, params } = payload;
   const data = params.wholecare || {};
+  const base = params.originalURL;
   // Only this page is migrated: keep links to the rest of the source site working.
   main.querySelectorAll('a[href^="/"]').forEach((a) => {
-    if (!a.getAttribute('href').startsWith('//')) a.href = absolute(a.getAttribute('href'), params.originalURL);
+    if (!a.getAttribute('href').startsWith('//')) a.href = absolute(a.getAttribute('href'), base);
   });
-  if (data.viewAll) data.viewAll = absolute(data.viewAll, params.originalURL);
-  if (data.joinNetwork) data.joinNetwork = absolute(data.joinNetwork, params.originalURL);
+
   const tables = Array.from(main.querySelectorAll('table'));
   const findBlock = (name) => tables.find((t) => {
     const th = t.querySelector('tr:first-child > th, tr:first-child > td');
@@ -88,83 +55,62 @@ function rebuild(main, payload) {
     if (text) node.textContent = text;
     return node;
   };
-  const link = (href, text, wrap) => {
+  const wrapped = (wrapTags, child) => {
     const p = el('p');
-    const a = el('a', text);
-    a.href = href;
-    if (wrap) {
-      const w = el(wrap);
-      w.appendChild(a);
-      p.appendChild(w);
-    } else {
-      p.appendChild(a);
-    }
+    let parent = p;
+    wrapTags.forEach((tag) => {
+      const w = el(tag);
+      parent.appendChild(w);
+      parent = w;
+    });
+    parent.appendChild(child);
     return p;
   };
-  const sectionMeta = (style) => WebImporter.Blocks.createBlock(document, {
-    name: 'Section Metadata',
-    cells: { style },
-  });
+  const anchor = (href, text) => {
+    const a = el('a', text);
+    a.href = href;
+    return a;
+  };
+  const sectionMeta = (cells) => WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells });
 
   const out = [];
-  const endSection = (style) => {
-    if (style) out.push(sectionMeta(style));
-    out.push(el('hr'));
-  };
+  const present = SECTIONS.filter((s) => findBlock(s.block));
 
-  // 1. Breadcrumb + hero
-  const breadcrumbFrag = document.createDocumentFragment();
-  breadcrumbFrag.appendChild(document.createComment(' field:text '));
-  const crumbs = el('ul');
-  const home = el('li');
-  const homeLink = el('a', 'Providers');
-  homeLink.href = 'https://providers.highmark.com/';
-  home.appendChild(homeLink);
-  crumbs.append(home, el('li', 'Highmark Wholecare'));
-  breadcrumbFrag.appendChild(crumbs);
-  out.push(WebImporter.Blocks.createBlock(document, { name: 'breadcrumb', cells: [[breadcrumbFrag]] }));
-  const hero = findBlock('hero');
-  if (hero) out.push(hero);
-  endSection('flush');
+  // 1. hero
+  const hero = findBlock('hero-feature');
+  if (hero) out.push(hero, el('hr'));
 
-  // 2. In-page section nav
-  const present = ORDER.filter((name) => findBlock(name));
-  const navFrag = document.createDocumentFragment();
-  navFrag.appendChild(document.createComment(' field:text '));
-  const navList = el('ul');
-  const overview = el('li');
-  const overviewLink = el('a', 'Overview');
-  overviewLink.href = '#overview';
-  overview.appendChild(overviewLink);
-  navList.appendChild(overview);
-  present.forEach((name) => {
-    const li = el('li');
-    const a = el('a', INTROS[name].nav);
-    a.href = `#${slug(INTROS[name].heading)}`;
-    li.appendChild(a);
-    navList.appendChild(li);
+  // 2. section nav
+  const navRows = present.map((s) => {
+    const frag = document.createDocumentFragment();
+    frag.appendChild(document.createComment(' field:link '));
+    frag.appendChild(anchor(`#${s.id}`, s.nav));
+    return [frag];
   });
-  navFrag.appendChild(navList);
-  out.push(WebImporter.Blocks.createBlock(document, { name: 'section-nav', cells: [[navFrag]] }));
-  endSection();
+  if (navRows.length) {
+    out.push(WebImporter.Blocks.createBlock(document, { name: 'section-nav', cells: navRows }), el('hr'));
+  }
 
-  // 3-7. Content sections in design order
-  present.forEach((name) => {
-    const intro = INTROS[name];
-    out.push(el('p', intro.eyebrow), el('h2', intro.heading));
-    if (intro.text) out.push(el('p', intro.text));
-    out.push(findBlock(name));
-    if (name === 'news-cards' && data.viewAll) out.push(link(data.viewAll, 'View all news'));
-    endSection(intro.style);
+  // 3-5. content sections
+  present.forEach((s) => {
+    out.push(wrapped(['em'], document.createTextNode(s.eyebrow)), el('h2', s.heading), findBlock(s.block));
+    if (s.block === 'cards-articles' && data.viewAll) {
+      out.push(wrapped(['em'], anchor(absolute(data.viewAll, base), 'View all news')));
+    }
+    const meta = {};
+    if (s.style) meta.style = s.style;
+    meta.id = s.id;
+    out.push(sectionMeta(meta), el('hr'));
   });
 
-  // 8. Call to action
-  out.push(el('h2', 'Ready to join the Highmark Wholecare network?'));
-  out.push(el('p', 'Join our network - get credentialed to serve our members.'));
-  out.push(link(data.joinNetwork || '/wholecare/join-our-network/getting-started', 'Join our network', 'em'));
-  out.push(sectionMeta('cta'));
+  // 6. call to action band
+  out.push(el('h2', 'Join our network'));
+  out.push(el('p', 'Get credentialed to serve our members.'));
+  out.push(wrapped(['strong'], anchor(absolute(data.joinNetwork || '/wholecare/join-our-network/getting-started', base), 'Join our network')));
+  out.push(sectionMeta({ style: 'band, cta' }));
 
   main.replaceChildren(...out);
+  params.pageMetadata = { Theme: 'engen, wholecare-modern' };
 }
 
 export default function transform(hookName, element, payload) {

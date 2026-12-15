@@ -1,12 +1,10 @@
 /* eslint-disable */
 /* global WebImporter */
 
-import heroParser from './parsers/hero.js';
-import quickLinksParser from './parsers/quick-links.js';
-import featureTabsParser from './parsers/feature-tabs.js';
-import featureCardsParser from './parsers/feature-cards.js';
-import newsCardsParser from './parsers/news-cards.js';
-import accordionParser from './parsers/accordion.js';
+import heroFeatureParser from './parsers/hero-feature.js';
+import cardsUpdatesParser from './parsers/cards-updates.js';
+import cardsLinksParser from './parsers/cards-links.js';
+import cardsArticlesParser from './parsers/cards-articles.js';
 import cleanupTransformer from './transformers/wholecare-cleanup.js';
 import sectionsTransformer from './transformers/wholecare-sections.js';
 import fragmentsTransformer from './transformers/wholecare-fragments.js';
@@ -17,43 +15,31 @@ const PAGE_TEMPLATE = {
     "https://providers.highmark.com/wholecare"
   ],
   "representativeUrl": "https://providers.highmark.com/wholecare",
-  "description": "Highmark Wholecare provider resource center landing page, rebuilt in the modernized design (dark hero, in-page tabs, quick links, update tabs, resource cards, newsfeed, resources accordion, CTA).",
+  "description": "Highmark Wholecare provider resource center landing page, rebuilt in the wholecare-modern design (navy hero, in-page tabs, update cards, quick-link tiles, newsfeed cards, CTA band).",
   "urlPattern": "/*",
   "blocks": [
     {
-      "name": "hero",
+      "name": "hero-feature",
       "instances": [
         ".secondary-banner .secondaryBannerContent"
       ]
     },
     {
-      "name": "quick-links",
-      "instances": [
-        "#quickLinksMenuContainer"
-      ]
-    },
-    {
-      "name": "feature-tabs",
+      "name": "cards-updates",
       "instances": [
         "#notificationBlockContent"
       ]
     },
     {
-      "name": "feature-cards",
+      "name": "cards-links",
       "instances": [
-        "nav.mainNav > ul.firstLevel > li.linkTwo"
+        "#quickLinksMenuContainer"
       ]
     },
     {
-      "name": "news-cards",
+      "name": "cards-articles",
       "instances": [
         ".newscards .newscards-section"
-      ]
-    },
-    {
-      "name": "accordion",
-      "instances": [
-        "nav.mainNav > ul.firstLevel > li.linkThree"
       ]
     }
   ],
@@ -64,10 +50,9 @@ const PAGE_TEMPLATE = {
       "selector": [
         ".secondary-banner"
       ],
-      "style": "flush",
+      "style": null,
       "blocks": [
-        "breadcrumb",
-        "hero"
+        "hero-feature"
       ],
       "defaultContent": []
     },
@@ -75,7 +60,7 @@ const PAGE_TEMPLATE = {
       "id": "s2",
       "name": "section-nav",
       "selector": [],
-      "style": "flush",
+      "style": null,
       "blocks": [
         "section-nav"
       ],
@@ -83,67 +68,47 @@ const PAGE_TEMPLATE = {
     },
     {
       "id": "s3",
-      "name": "quick-links",
+      "name": "updates",
       "selector": [
-        ".quick-links-menu"
+        ".notificationBlockContent"
       ],
-      "style": "light, centered",
+      "style": "light",
       "blocks": [
-        "quick-links"
+        "cards-updates"
       ],
       "defaultContent": []
     },
     {
       "id": "s4",
-      "name": "updates",
+      "name": "quick-links",
       "selector": [
-        ".notificationBlockContent"
+        ".quick-links-menu"
       ],
-      "style": null,
+      "style": "dark",
       "blocks": [
-        "feature-tabs"
+        "cards-links"
       ],
       "defaultContent": []
     },
     {
       "id": "s5",
-      "name": "resource-centers",
-      "selector": [],
-      "style": "dark",
-      "blocks": [
-        "feature-cards"
-      ],
-      "defaultContent": []
-    },
-    {
-      "id": "s6",
       "name": "newsfeed",
       "selector": [
         ".newscards"
       ],
       "style": null,
       "blocks": [
-        "news-cards"
+        "cards-articles"
       ],
       "defaultContent": [
         ".view-all-button"
       ]
     },
     {
-      "id": "s7",
-      "name": "provider-resources",
-      "selector": [],
-      "style": "light, split",
-      "blocks": [
-        "accordion"
-      ],
-      "defaultContent": []
-    },
-    {
-      "id": "s8",
+      "id": "s6",
       "name": "cta",
       "selector": [],
-      "style": "cta",
+      "style": "band, cta",
       "blocks": [],
       "defaultContent": []
     }
@@ -151,12 +116,10 @@ const PAGE_TEMPLATE = {
 };
 
 const parsers = {
-  hero: heroParser,
-  'quick-links': quickLinksParser,
-  'feature-tabs': featureTabsParser,
-  'feature-cards': featureCardsParser,
-  'news-cards': newsCardsParser,
-  accordion: accordionParser,
+  'hero-feature': heroFeatureParser,
+  'cards-updates': cardsUpdatesParser,
+  'cards-links': cardsLinksParser,
+  'cards-articles': cardsArticlesParser,
 };
 // Late transformers change the DOM (section rebuild, shared fragments), so their beforeTransform
 // runs after block discovery.
@@ -247,6 +210,20 @@ export default {
 
     main.appendChild(document.createElement('hr'));
     WebImporter.rules.createMetadata(main, document);
+    // page-level metadata the template adds (e.g. Theme), as extra rows of the metadata table
+    const extraMetadata = params.pageMetadata || {};
+    const metadataTable = [...main.querySelectorAll('table')].pop();
+    if (metadataTable && Object.keys(extraMetadata).length) {
+      Object.entries(extraMetadata).forEach(([key, value]) => {
+        const row = document.createElement('tr');
+        const k = document.createElement('td');
+        k.textContent = key;
+        const v = document.createElement('td');
+        v.textContent = value;
+        row.append(k, v);
+        (metadataTable.querySelector('tbody') || metadataTable).append(row);
+      });
+    }
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
 
@@ -256,6 +233,11 @@ export default {
       executeTransformers('afterTransform', element, payload, earlyTransformers);
       WebImporter.rules.transformBackgroundImages(element, document);
       WebImporter.rules.adjustImageUrls(element, url, params.originalURL);
+      // project icons stay site-relative (see wholecare-fragments.js)
+      element.querySelectorAll('img[data-local-src]').forEach((img) => {
+        img.setAttribute('src', img.getAttribute('data-local-src'));
+        img.removeAttribute('data-local-src');
+      });
     });
 
     const rawPath = new URL(params.originalURL).pathname

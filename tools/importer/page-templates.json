@@ -9,43 +9,31 @@
         "https://providers.highmark.com/wholecare"
       ],
       "representativeUrl": "https://providers.highmark.com/wholecare",
-      "description": "Highmark Wholecare provider resource center landing page, rebuilt in the modernized design (dark hero, in-page tabs, quick links, update tabs, resource cards, newsfeed, resources accordion, CTA).",
+      "description": "Highmark Wholecare provider resource center landing page, rebuilt in the wholecare-modern design (navy hero, in-page tabs, update cards, quick-link tiles, newsfeed cards, CTA band).",
       "urlPattern": "/*",
       "blocks": [
         {
-          "name": "hero",
+          "name": "hero-feature",
           "instances": [
             ".secondary-banner .secondaryBannerContent"
           ]
         },
         {
-          "name": "quick-links",
-          "instances": [
-            "#quickLinksMenuContainer"
-          ]
-        },
-        {
-          "name": "feature-tabs",
+          "name": "cards-updates",
           "instances": [
             "#notificationBlockContent"
           ]
         },
         {
-          "name": "feature-cards",
+          "name": "cards-links",
           "instances": [
-            "nav.mainNav > ul.firstLevel > li.linkTwo"
+            "#quickLinksMenuContainer"
           ]
         },
         {
-          "name": "news-cards",
+          "name": "cards-articles",
           "instances": [
             ".newscards .newscards-section"
-          ]
-        },
-        {
-          "name": "accordion",
-          "instances": [
-            "nav.mainNav > ul.firstLevel > li.linkThree"
           ]
         }
       ],
@@ -56,10 +44,9 @@
           "selector": [
             ".secondary-banner"
           ],
-          "style": "flush",
+          "style": null,
           "blocks": [
-            "breadcrumb",
-            "hero"
+            "hero-feature"
           ],
           "defaultContent": []
         },
@@ -67,7 +54,7 @@
           "id": "s2",
           "name": "section-nav",
           "selector": [],
-          "style": "flush",
+          "style": null,
           "blocks": [
             "section-nav"
           ],
@@ -75,67 +62,47 @@
         },
         {
           "id": "s3",
-          "name": "quick-links",
+          "name": "updates",
           "selector": [
-            ".quick-links-menu"
+            ".notificationBlockContent"
           ],
-          "style": "light, centered",
+          "style": "light",
           "blocks": [
-            "quick-links"
+            "cards-updates"
           ],
           "defaultContent": []
         },
         {
           "id": "s4",
-          "name": "updates",
+          "name": "quick-links",
           "selector": [
-            ".notificationBlockContent"
+            ".quick-links-menu"
           ],
-          "style": null,
+          "style": "dark",
           "blocks": [
-            "feature-tabs"
+            "cards-links"
           ],
           "defaultContent": []
         },
         {
           "id": "s5",
-          "name": "resource-centers",
-          "selector": [],
-          "style": "dark",
-          "blocks": [
-            "feature-cards"
-          ],
-          "defaultContent": []
-        },
-        {
-          "id": "s6",
           "name": "newsfeed",
           "selector": [
             ".newscards"
           ],
           "style": null,
           "blocks": [
-            "news-cards"
+            "cards-articles"
           ],
           "defaultContent": [
             ".view-all-button"
           ]
         },
         {
-          "id": "s7",
-          "name": "provider-resources",
-          "selector": [],
-          "style": "light, split",
-          "blocks": [
-            "accordion"
-          ],
-          "defaultContent": []
-        },
-        {
-          "id": "s8",
+          "id": "s6",
           "name": "cta",
           "selector": [],
-          "style": "cta",
+          "style": "band, cta",
           "blocks": [],
           "defaultContent": []
         }

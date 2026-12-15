@@ -1,49 +1,61 @@
-main > .section.section-nav-sticky {
+/* section-nav — enGen design: sticky white tab bar, teal underline on the current section */
+.section:has(.section-nav) {
   position: sticky;
-  top: var(--nav-height);
+  top: 0;
   z-index: 5;
-  padding: 0;
-  border-bottom: 1px solid var(--color-line);
-  background: #fff;
+  background-color: #fff;
+  border-bottom: 1px solid var(--eg-line, #e0e5e3);
 }
 
-main .section-nav-container > .section-nav-wrapper {
-  padding: 0;
-}
-
-main .section-nav ul {
-  display: flex;
-  gap: 28px;
-  margin: 0;
-  padding: 0 24px;
+.section-nav nav {
+  box-sizing: border-box;
+  max-width: var(--content-max-width, 1278px);
+  margin: 0 auto;
+  padding: 0 var(--content-padding-inline, 24px);
   overflow-x: auto;
-  list-style: none;
   scrollbar-width: none;
 }
 
-main .section-nav a:any-link {
+.section-nav ul {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section-nav a:any-link {
   display: block;
-  padding: 16px 0 14px;
-  border-bottom: 2px solid transparent;
-  color: var(--color-ink);
-  font-size: var(--body-font-size-xs);
+  position: relative;
+  padding: 18px 0 16px;
+  color: var(--eg-text, #3f484b);
+  font-size: 13px;
   font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-main .section-nav a:hover {
-  color: var(--color-teal);
-  text-decoration: none;
+.section-nav a:hover {
+  color: var(--eg-teal, #085b51);
 }
 
-main .section-nav a[aria-current='true'] {
-  border-bottom-color: var(--color-teal);
-  color: var(--color-teal);
+.section-nav a[aria-current="true"] {
+  color: var(--eg-teal, #085b51);
   font-weight: 600;
 }
 
-@media (width >= 900px) {
-  main .section-nav ul {
-    padding: 0 32px;
-  }
+.section-nav a[aria-current="true"]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--eg-teal, #085b51);
+}
+
+/* anchored sections clear the sticky bar */
+main .section[id] {
+  scroll-margin-top: 56px;
 }

@@ -1,0 +1,56 @@
+{
+  "definitions": [
+    {
+      "title": "Cards Updates",
+      "id": "cards-updates",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block",
+            "template": {
+              "name": "Cards Updates",
+              "filter": "cards-updates"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Update Card",
+      "id": "cards-updates-item",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block/item",
+            "template": {
+              "name": "Update Card",
+              "model": "cards-updates-item"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "cards-updates-item",
+      "fields": [
+        {
+          "component": "richtext",
+          "valueType": "string",
+          "name": "text",
+          "label": "Text (heading with link, description)",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "cards-updates",
+      "components": [
+        "cards-updates-item"
+      ]
+    }
+  ]
+}

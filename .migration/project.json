@@ -2,10 +2,10 @@
   "type": "xwalk",
   "sites": {
     "highmark-xwalk-dev": {
+      "libraryUrl": "https://main--sta-xwalk-boilerplate--aemysites.aem.page/tools/sidekick/library.json",
       "previewOrg": "aravindan-l",
       "previewSite": "highmark-xwalk-dev",
       "contentHostUrl": "author-p169552-e1812458.adobeaemcloud.com",
-      "libraryUrl": "https://main--sta-xwalk-boilerplate--aemysites.aem.page/tools/sidekick/library.json",
       "aemSitePath": "/content/highmark-xwalk-dev",
       "aemAssetsFolderPath": "/content/dam/highmark-xwalk-dev",
       "aemSiteName": "highmark-xwalk-dev",
