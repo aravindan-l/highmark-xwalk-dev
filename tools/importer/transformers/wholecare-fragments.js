@@ -9,13 +9,16 @@
  *
  * nav sections, in order:
  *   utility  - Provider Directory, For Members
- *   brand    - logo linking to /wholecare
- *   tools    - Careers, Join Our Mailing List, Contact Us (each with its icon)
+ *   brand    - logo image, then the link it goes to (AEM keeps no images inside links)
+ *   tools    - Careers, Join Our Mailing List, Contact Us, each led by an :icon: token
+ *              (icons ship with the code in /icons; AEM keeps no images in lists)
  *   sections - the 3-level menu (top item, its groups, their links)
  *   region   - "Region" + All
  *   search   - placeholder text + search results link
- *   announcement - CPT search notice with its icon, and the close icon
+ *   announcement - CPT search notice led by :chat-question:, then :close-white:
  * footer sections: logo | three titled link lists | disclaimer
+ * Logos are PNGs from /images (SVGs from the DAM fail Edge Delivery's image checks).
+ * The header block turns tokens into icons and pairs the logo with its link.
  */
 export default function transform(hookName, element, payload) {
   if (hookName !== 'beforeTransform') return;
@@ -39,9 +42,9 @@ export default function transform(hookName, element, payload) {
     const img = el('img');
     img.src = src;
     img.alt = alt || '';
-    // project icons (/icons/...) must keep their site-relative path; the import script
+    // project images (/icons/..., /images/...) must keep their site-relative path; the import script
     // restores it after image URLs are made absolute against the source site
-    if (src.startsWith('/icons/')) img.setAttribute('data-local-src', src);
+    if (src.startsWith('/icons/') || src.startsWith('/images/')) img.setAttribute('data-local-src', src);
     return img;
   };
   // appends one fragment section; <hr> separates sections in the generated document
@@ -72,21 +75,17 @@ export default function transform(hookName, element, payload) {
     .map((a) => anchor(a.getAttribute('href'), clean(a.textContent)));
   addSection(nav, list(utility));
 
-  const logo = element.querySelector('#logoHeader img.logoImage, img.logoImage');
-  const brandLink = anchor('/wholecare', '');
-  brandLink.appendChild(image(logo ? abs(logo.getAttribute('src')) : '', 'Highmark Wholecare'));
+  const logoP = el('p');
+  logoP.appendChild(image('/images/wholecare-logo.png', 'Highmark Wholecare'));
   const brandP = el('p');
-  brandP.appendChild(brandLink);
-  addSection(nav, brandP);
+  brandP.appendChild(anchor('/wholecare', 'Highmark Wholecare'));
+  addSection(nav, logoP, brandP);
 
-  const tools = ['Careers', 'Join Our Mailing List', 'Contact Us'].map((label) => {
+  const TOOL_ICONS = { Careers: 'careers', 'Join Our Mailing List': 'mail', 'Contact Us': 'help' };
+  const tools = Object.entries(TOOL_ICONS).map(([label, icon]) => {
     const a = findLink(new RegExp(`^${label}$`, 'i'), true) || findLink(new RegExp(`^${label}$`, 'i'));
     if (!a) return null;
-    const link = anchor(a.getAttribute('href'), '');
-    const icon = a.parentElement.querySelector('img.headerItemImage');
-    if (icon) link.appendChild(image(abs(icon.getAttribute('src')), ''));
-    link.appendChild(document.createTextNode(clean(a.textContent)));
-    return link;
+    return anchor(a.getAttribute('href'), `:${icon}: ${clean(a.textContent)}`);
   }).filter(Boolean);
   addSection(nav, list(tools));
 
@@ -131,22 +130,14 @@ export default function transform(hookName, element, payload) {
 
   const toast = element.querySelector('.toast-message .toast-info p, .toast-message p');
   if (toast) {
-    const message = el('p');
-    message.appendChild(image('/icons/chat-question.svg', ''));
-    message.appendChild(document.createTextNode(clean(toast.textContent)));
-    const close = el('p');
-    close.appendChild(image('/icons/close-white.svg', 'Close'));
-    addSection(nav, message, close);
+    addSection(nav, el('p', `:chat-question: ${clean(toast.textContent)}`), el('p', ':close-white:'));
   }
 
   // ---------- footer ----------
   const footer = el('div');
-  const footerLogo = element.querySelector('#logoFooter img, img.logoFooterImg');
-  if (footerLogo) {
-    const p = el('p');
-    p.appendChild(image(abs(footerLogo.getAttribute('src')), 'Highmark Wholecare'));
-    addSection(footer, p);
-  }
+  const footerLogo = el('p');
+  footerLogo.appendChild(image('/images/wholecare-logo-white.png', 'Highmark Wholecare'));
+  addSection(footer, footerLogo);
   const columns = [];
   Array.from(element.querySelectorAll('.footerList.desktop')).forEach((col) => {
     const title = col.querySelector('.footerColumnTitle, p');
