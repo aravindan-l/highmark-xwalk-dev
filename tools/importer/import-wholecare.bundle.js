@@ -301,7 +301,7 @@ var CustomImportScript = (() => {
     out.push(wrapped(["strong"], anchor(absolute(data.joinNetwork || "/wholecare/join-our-network/getting-started", base), "Join our network")));
     out.push(sectionMeta({ style: "band, cta" }));
     main.replaceChildren(...out);
-    params.pageMetadata = { Theme: "engen, wholecare-modern" };
+    params.pageMetadata = { theme: "engen, wholecare-modern" };
   }
   function transform2(hookName, element, payload) {
     if (hookName === "beforeTransform") capture(element, payload);

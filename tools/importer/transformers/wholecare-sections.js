@@ -14,7 +14,7 @@
  *   4. Quick links         (style dark,  id quick-links)  cards-links
  *   5. Newsfeed            (id newsfeed)                  cards-articles + "View all news"
  *   6. Join our network    (style band, cta)
- * and asks the import script to add "Theme: engen, wholecare-modern" to the page metadata.
+ * and asks the import script to add "theme: engen, wholecare-modern" to the page metadata.
  */
 const SECTIONS = [
   { block: 'cards-updates', id: 'updates', nav: 'Latest updates', eyebrow: 'Provider notices', heading: 'Latest updates', style: 'light' },
@@ -110,7 +110,8 @@ function rebuild(main, payload) {
   out.push(sectionMeta({ style: 'band, cta' }));
 
   main.replaceChildren(...out);
-  params.pageMetadata = { Theme: 'engen, wholecare-modern' };
+  // lowercase key: it must match the page model field (md2jcr drops 'Theme')
+  params.pageMetadata = { theme: 'engen, wholecare-modern' };
 }
 
 export default function transform(hookName, element, payload) {
