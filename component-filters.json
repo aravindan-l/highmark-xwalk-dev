@@ -12,6 +12,9 @@
       "breadcrumb",
       "button",
       "cards",
+      "cards-articles",
+      "cards-links",
+      "cards-updates",
       "carousel",
       "columns",
       "embed",
@@ -20,6 +23,7 @@
       "form",
       "fragment",
       "hero",
+      "hero-feature",
       "image",
       "news-cards",
       "quick-links",
@@ -37,6 +41,24 @@
     "id": "accordion",
     "components": [
       "accordion-item"
+    ]
+  },
+  {
+    "id": "cards-articles",
+    "components": [
+      "cards-articles-item"
+    ]
+  },
+  {
+    "id": "cards-links",
+    "components": [
+      "cards-links-item"
+    ]
+  },
+  {
+    "id": "cards-updates",
+    "components": [
+      "cards-updates-item"
     ]
   },
   {
@@ -88,6 +110,12 @@
     "id": "quick-links",
     "components": [
       "quick-links-item"
+    ]
+  },
+  {
+    "id": "section-nav",
+    "components": [
+      "section-nav-item"
     ]
   },
   {

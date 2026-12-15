@@ -2,20 +2,18 @@
   "status": "success",
   "url": "https://providers.highmark.com/wholecare",
   "path": "wholecare",
-  "timestamp": "2026-12-10T18:11:18.722Z",
+  "timestamp": "2026-12-15T18:04:05.702Z",
   "title": "",
   "template": "wholecare",
   "blocks": [
-    "hero",
-    "quick-links",
-    "feature-tabs",
-    "feature-cards",
-    "news-cards",
-    "accordion"
+    "hero-feature",
+    "cards-updates",
+    "cards-links",
+    "cards-articles"
   ],
   "fragments": [
     "nav",
     "footer"
   ],
-  "importScript": "186d20cb60d6"
+  "importScript": "02573f9b7d92"
 }

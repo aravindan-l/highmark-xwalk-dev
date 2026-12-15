@@ -15,7 +15,6 @@ export default function transform(hookName, element, payload) {
       'noscript',
       'iframe',
       'link',
-      '.toast-message',
       '[class*="QSI"]',
       '#onetrust-consent-sdk',
       '.searchOverlay',

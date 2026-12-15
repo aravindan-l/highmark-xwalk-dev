@@ -1,78 +1,68 @@
-const slug = (text) => text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+import { toClassName } from '../../scripts/aem.js';
+import { moveInstrumentation } from '../../scripts/scripts.js';
 
 /**
- * Finds the element a hash link points at: an element with that id,
- * otherwise the section heading whose text slug matches.
+ * Finds the section a tab points to. Uses the link's #id when it has one; otherwise (a link
+ * whose #id was lost on the way to publishing, e.g. rewritten to "/") falls back to the
+ * section whose id matches the tab label, then to the section headed by the tab label.
+ * @param {HTMLAnchorElement} a tab link
+ * @returns {string} target id, or '' when nothing on the page matches
  */
-function findTarget(hash) {
-  const id = decodeURIComponent(hash.replace(/^#/, ''));
-  if (!id) return null;
-  const byId = document.getElementById(id);
-  if (byId) return byId;
-  const heading = [...document.querySelectorAll('main h2')].find((h) => slug(h.textContent) === id);
-  if (heading) heading.id = id;
-  return heading || null;
+function targetId(a) {
+  let url;
+  try { url = new URL(a.getAttribute('href') || '', window.location.href); } catch { return ''; }
+  const samePage = url.pathname === window.location.pathname;
+  if (samePage && url.hash.length > 1) return decodeURIComponent(url.hash.slice(1));
+  // only repair links that go nowhere useful: the site root or this same page
+  if (url.origin !== window.location.origin || !(samePage || url.pathname === '/')) return '';
+
+  const label = a.textContent.replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!label) return '';
+  const slug = toClassName(label);
+  const sections = [...document.querySelectorAll('main .section[id]')];
+  const section = sections.find((s) => s.id === slug)
+    || sections.find((s) => [...s.querySelectorAll('h2')]
+      .some((h) => h.textContent.replace(/\s+/g, ' ').trim().toLowerCase() === label));
+  if (section) return section.id;
+  return document.getElementById(slug) ? slug : '';
 }
 
 /**
- * Section nav: sticky in-page tab bar linking to sections of the page.
- * @param {Element} block The section-nav block element
+ * Section nav: one in-page link per row (#section-id). Renders a sticky tab bar and marks
+ * the link of the section currently in view (aria-current="true").
+ * @param {Element} block
  */
 export default function decorate(block) {
-  const links = [...block.querySelectorAll('a[href]')];
+  const nav = document.createElement('nav');
+  nav.setAttribute('aria-label', 'On this page');
   const ul = document.createElement('ul');
-  links.forEach((link) => {
+  [...block.querySelectorAll('a[href]')].forEach((a) => {
+    const id = targetId(a);
+    if (id) a.setAttribute('href', `#${id}`);
     const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = link.getAttribute('href');
-    a.textContent = link.textContent.trim();
+    const row = a.closest('.section-nav > div');
+    if (row) moveInstrumentation(row, li);
     li.append(a);
     ul.append(li);
   });
-  const nav = document.createElement('nav');
-  nav.setAttribute('aria-label', 'On this page');
   nav.append(ul);
   block.replaceChildren(nav);
-  block.closest('.section')?.classList.add('section-nav-sticky');
 
-  const items = [...ul.querySelectorAll('a')];
-  const setActive = (active) => items.forEach((a) => {
-    if (a === active) a.setAttribute('aria-current', 'true');
+  const links = [...ul.querySelectorAll('a[href^="#"]')];
+  const setCurrent = (id) => links.forEach((a) => {
+    if (a.getAttribute('href') === `#${id}`) a.setAttribute('aria-current', 'true');
     else a.removeAttribute('aria-current');
   });
-  if (items[0]) setActive(items[0]);
+  if (links[0]) setCurrent(links[0].getAttribute('href').slice(1));
 
-  items.forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const hash = a.getAttribute('href');
-      if (!hash.startsWith('#')) return;
-      e.preventDefault();
-      setActive(a);
-      if (hash === '#top' || hash === '#overview') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        findTarget(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      window.history.replaceState(null, '', hash);
-    });
-  });
-
-  // highlight the tab of the section in view once the page sections have loaded
-  const observe = () => {
-    const targets = items
-      .map((a) => ({ a, el: findTarget(a.getAttribute('href'))?.closest('.section') }))
-      .filter((t) => t.el);
-    if (!targets.length) return;
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const match = targets.find((t) => t.el === entry.target);
-          if (match) setActive(match.a);
-        }
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    targets.forEach((t) => observer.observe(t.el));
-  };
-  if (document.readyState === 'complete') observe();
-  else window.addEventListener('load', observe, { once: true });
+  // sections are decorated before blocks load, so their ids exist now
+  const targets = links.map((a) => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  if (!targets.length || !('IntersectionObserver' in window)) return;
+  const visible = new Map();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e) => visible.set(e.target.id, e.isIntersecting));
+    const first = targets.find((t) => visible.get(t.id));
+    if (first) setCurrent(first.id);
+  }, { rootMargin: '-80px 0px -55% 0px' });
+  targets.forEach((t) => observer.observe(t));
 }

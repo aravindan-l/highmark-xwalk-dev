@@ -21,6 +21,13 @@
           "name": "keywords",
           "multi": true,
           "label": "Keywords"
+        },
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "theme",
+          "label": "Theme",
+          "description": "Comma-separated theme layers, e.g. engen, wholecare-modern"
         }
       ]
     }

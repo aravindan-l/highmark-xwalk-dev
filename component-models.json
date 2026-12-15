@@ -20,6 +20,13 @@
         "name": "keywords",
         "multi": true,
         "label": "Keywords"
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "theme",
+        "label": "Theme",
+        "description": "Comma-separated theme layers, e.g. engen, wholecare-modern"
       }
     ]
   },
@@ -146,6 +153,14 @@
             "value": "dark"
           },
           {
+            "name": "Band",
+            "value": "band"
+          },
+          {
+            "name": "CTA",
+            "value": "cta"
+          },
+          {
             "name": "Centered",
             "value": "centered"
           },
@@ -154,14 +169,17 @@
             "value": "split"
           },
           {
-            "name": "CTA",
-            "value": "cta"
-          },
-          {
             "name": "Flush",
             "value": "flush"
           }
         ]
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "id",
+        "label": "Anchor ID",
+        "description": "In-page link target, e.g. updates (used by Section Nav)"
       }
     ]
   },
@@ -192,6 +210,59 @@
         "valueType": "string",
         "name": "text",
         "label": "Breadcrumb Links",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "cards-articles-item",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "date",
+        "label": "Date",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Title (heading with link)",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "id": "cards-links-item",
+    "fields": [
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "icon",
+        "label": "Icon token (e.g. :article:)",
+        "value": ""
+      },
+      {
+        "component": "aem-content",
+        "name": "link",
+        "label": "Link"
+      },
+      {
+        "component": "text",
+        "name": "linkText",
+        "label": "Link Text"
+      }
+    ]
+  },
+  {
+    "id": "cards-updates-item",
+    "fields": [
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Text (heading with link, description)",
         "value": ""
       }
     ]
@@ -356,6 +427,60 @@
     ]
   },
   {
+    "id": "hero-feature",
+    "fields": [
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image_desktop",
+        "label": "Image (desktop)",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "image_desktopAlt",
+        "label": "Image alt text",
+        "value": ""
+      },
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image_tablet",
+        "label": "Image (tablet crop)",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "image_tabletAlt",
+        "label": "Tablet image alt text",
+        "value": ""
+      },
+      {
+        "component": "reference",
+        "valueType": "string",
+        "name": "image_mobile",
+        "label": "Image (mobile crop)",
+        "multi": false
+      },
+      {
+        "component": "text",
+        "valueType": "string",
+        "name": "image_mobileAlt",
+        "label": "Mobile image alt text",
+        "value": ""
+      },
+      {
+        "component": "richtext",
+        "valueType": "string",
+        "name": "text",
+        "label": "Text (eyebrow in italics, heading, intro, bold link = button)",
+        "value": ""
+      }
+    ]
+  },
+  {
     "id": "hero",
     "fields": [
       {
@@ -489,14 +614,17 @@
     ]
   },
   {
-    "id": "section-nav",
+    "id": "section-nav-item",
     "fields": [
       {
-        "component": "richtext",
-        "valueType": "string",
-        "name": "text",
-        "label": "Anchor Links",
-        "value": ""
+        "component": "aem-content",
+        "name": "link",
+        "label": "Link"
+      },
+      {
+        "component": "text",
+        "name": "linkText",
+        "label": "Link Text"
       }
     ]
   },

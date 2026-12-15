@@ -5,12 +5,41 @@ import {
   decorateSections,
   decorateBlocks,
   decorateTemplateAndTheme,
-  getMetadata,
   waitForFirstImage,
   loadSection,
   loadSections,
   loadCSS,
+  buildBlock,
+  readBlockConfig,
+  toCamelCase,
+  toClassName,
+  getMetadata,
 } from './aem.js';
+
+if (window.trustedTypes && window.trustedTypes.createPolicy) {
+  const innerTT = window.trustedTypes.createPolicy('tt-inner', {
+    createHTML: (s) => s, // avoid stack overflow
+  });
+
+  window.trustedTypes.createPolicy('default', {
+    createHTML: (input, type, sink) => {
+      let processedInput = input;
+      if (/srcdoc\s*=/i.test(processedInput)) {
+        const doc = new DOMParser().parseFromString(innerTT.createHTML(processedInput), 'text/html');
+        doc.querySelectorAll('iframe[srcdoc]').forEach((el) => el.removeAttribute('srcdoc'));
+        processedInput = doc.body.innerHTML;
+      }
+      if (sink.includes('createContextualFragment') || sink.includes('Document write')) {
+        const doc = new DOMParser().parseFromString(innerTT.createHTML(processedInput), 'text/html');
+        doc.querySelectorAll('script').forEach((el) => el.remove());
+        processedInput = doc.body.innerHTML;
+      }
+      return processedInput;
+    },
+    createScriptURL: (input) => input,
+    createScript: (input) => input,
+  });
+}
 
 /**
  * Moves all the attributes from a given elmenet to another given element.
@@ -32,7 +61,7 @@ export function moveAttributes(from, to, attributes) {
 }
 
 /**
- * Move instrumentation attributes from a given element to another given element.
+ * Move instrumentation attributes (Universal Editor) from a given element to another given element.
  * @param {Element} from the element to copy attributes from
  * @param {Element} to the element to copy attributes to
  */
@@ -58,13 +87,26 @@ async function loadFonts() {
   }
 }
 
-function autolinkModals(doc) {
-  doc.addEventListener('click', async (e) => {
-    const origin = e.target.closest('a');
-    if (origin && origin.href && origin.href.includes('/modals/')) {
-      e.preventDefault();
-      const { openModal } = await import(`${window.hlx.codeBasePath}/blocks/modal/modal.js`);
-      openModal(origin.href);
+/**
+ * Turns `/widgets/...` links into widget blocks.
+ * @param {Element} main The container element
+ */
+function buildWidgetAutoBlocks(main) {
+  const widgetLinks = [...main.querySelectorAll('a[href*="/widgets/"]')];
+  widgetLinks.forEach((link) => {
+    if (link.closest('.widget')) return;
+    const newLink = link.cloneNode(true);
+    const widgetBlock = buildBlock('widget', { elems: [newLink] });
+    const p = link.closest('p');
+    if (
+      p
+      && p.querySelectorAll('a').length === 1
+      && p.querySelector('a') === link
+      && p.textContent.trim() === link.textContent.trim()
+    ) {
+      p.replaceWith(widgetBlock);
+    } else {
+      link.replaceWith(widgetBlock);
     }
   });
 }
@@ -73,81 +115,129 @@ function autolinkModals(doc) {
  * Builds all synthetic blocks in a container element.
  * @param {Element} main The container element
  */
-function buildAutoBlocks() {
+function buildAutoBlocks(main) {
   try {
-    // TODO: add auto block, if needed
+    // auto load `*/fragments/*` references
+    const fragments = [...main.querySelectorAll('a[href*="/fragments/"]')].filter((f) => !f.closest('.fragment'));
+    if (fragments.length > 0) {
+      // eslint-disable-next-line import/no-cycle
+      import('../blocks/fragment/fragment.js').then(({ loadFragment }) => {
+        fragments.forEach(async (fragment) => {
+          try {
+            const { pathname } = new URL(fragment.href);
+            const frag = await loadFragment(pathname);
+            fragment.parentElement.replaceWith(...frag.children);
+          } catch (error) {
+            // eslint-disable-next-line no-console
+            console.error('Fragment loading failed', error);
+          }
+        });
+      });
+    }
+    buildWidgetAutoBlocks(main);
   } catch (error) {
     // eslint-disable-next-line no-console
     console.error('Auto Blocking failed', error);
   }
 }
 
-function a11yLinks(main) {
-  const links = main.querySelectorAll('a');
-  links.forEach((link) => {
-    let label = link.textContent;
-    if (!label && link.querySelector('span.icon')) {
-      const icon = link.querySelector('span.icon');
-      label = icon ? icon.classList[1]?.split('-')[1] : label;
-    }
-    link.setAttribute('aria-label', label);
-  });
-}
-
 /**
- * Decorates paragraphs containing a single link as buttons.
- * @param {Element} element container element
+ * Decorates formatted links to style them as buttons.
+ * @param {HTMLElement} main The main container element
  */
-export function decorateButtons(element) {
-  element.querySelectorAll('a').forEach((a) => {
+export function decorateButtons(main) {
+  main.querySelectorAll('p a[href]').forEach((a) => {
     a.title = a.title || a.textContent;
-    if (a.href !== a.textContent) {
-      const up = a.parentElement;
-      const twoup = a.parentElement.parentElement;
-      if (!a.querySelector('img')) {
-        if (up.childNodes.length === 1 && (up.tagName === 'P' || up.tagName === 'DIV')) {
-          a.className = 'button'; // default
-          up.classList.add('button-container');
-        }
-        if (
-          up.childNodes.length === 1
-          && up.tagName === 'STRONG'
-          && twoup.childNodes.length === 1
-          && twoup.tagName === 'P'
-        ) {
-          a.className = 'button primary';
-          twoup.classList.add('button-container');
-        }
-        if (
-          up.childNodes.length === 1
-          && up.tagName === 'EM'
-          && twoup.childNodes.length === 1
-          && twoup.tagName === 'P'
-        ) {
-          a.className = 'button secondary';
-          twoup.classList.add('button-container');
-        }
-      }
+    const p = a.closest('p');
+    const text = a.textContent.trim();
+
+    // quick structural checks
+    if (a.querySelector('img') || p.textContent.trim() !== text) return;
+
+    // skip URL display links
+    try {
+      if (new URL(a.href).href === new URL(text, window.location).href) return;
+    } catch { /* continue */ }
+
+    // require authored formatting for buttonization
+    const strong = a.closest('strong');
+    const em = a.closest('em');
+    if (!strong && !em) return;
+
+    p.className = 'button-wrapper';
+    a.className = 'button';
+    if (strong && em) { // high-impact call-to-action
+      a.classList.add('accent');
+      const outer = strong.contains(em) ? strong : em;
+      outer.replaceWith(a);
+    } else if (strong) {
+      a.classList.add('primary');
+      strong.replaceWith(a);
+    } else {
+      a.classList.add('secondary');
+      em.replaceWith(a);
     }
   });
 }
 
 /**
- * Marks short paragraphs above a heading as eyebrow labels and the paragraph below
- * a section heading as its intro line.
- * @param {Element} main The container element
+ * Turns `:icon-name:` text tokens inside an element into EDS icon spans
+ * (span.icon.icon-icon-name) and loads them. EDS converts tokens server-side for
+ * Document Authoring content; this covers locally previewed content too.
+ * @param {Element} root element to scan
  */
-function decorateEyebrows(main) {
-  main.querySelectorAll('p + h1, p + h2').forEach((heading) => {
-    const p = heading.previousElementSibling;
-    const text = p.textContent.trim();
-    if (text && text.length <= 48 && !p.querySelector('a, img, picture')) {
-      p.classList.add('eyebrow');
-    }
+export function decorateIconTokens(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (/:[a-z0-9][a-z0-9_-]*:/i.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+  }
+  nodes.forEach((node) => {
+    const frag = document.createDocumentFragment();
+    node.nodeValue.split(/(:[a-z0-9][a-z0-9_-]*:)/i).forEach((part) => {
+      const m = part.match(/^:([a-z0-9][a-z0-9_-]*):$/i);
+      if (m) {
+        const span = document.createElement('span');
+        span.className = `icon icon-${m[1].toLowerCase()}`;
+        frag.append(span);
+      } else if (part) {
+        frag.append(document.createTextNode(part));
+      }
+    });
+    node.replaceWith(frag);
   });
-  // the paragraph right after a section heading is its intro line
-  main.querySelectorAll('.default-content-wrapper h2 + p, main > div > h2 + p').forEach((p) => {
-    if (!p.querySelector('a, img, picture')) p.classList.add('section-intro');
+  decorateIcons(root);
+}
+
+/**
+ * Applies section-metadata tables to their sections: `style` values become section
+ * classes, `id` becomes the section id (in-page anchors), other keys become data
+ * attributes. The table itself is removed.
+ * @param {Element} main The main element
+ */
+function decorateSectionMetadata(main) {
+  main.querySelectorAll(':scope > .section div.section-metadata').forEach((sectionMeta) => {
+    const section = sectionMeta.closest('.section');
+    const meta = readBlockConfig(sectionMeta);
+    Object.entries(meta).forEach(([key, value]) => {
+      if (key === 'style') {
+        String(value).split(',').map((style) => toClassName(style.trim()))
+          .filter(Boolean)
+          .forEach((style) => section.classList.add(style));
+      } else if (key === 'id') {
+        section.id = toClassName(value);
+      } else {
+        section.dataset[toCamelCase(key)] = value;
+      }
+    });
+    const wrapper = sectionMeta.parentElement;
+    sectionMeta.remove();
+    if (wrapper && wrapper !== section && !wrapper.children.length) wrapper.remove();
+  });
+  // aem.js may already have read the metadata table, leaving the id as data-id
+  main.querySelectorAll(':scope > .section[data-id]').forEach((section) => {
+    section.id = toClassName(section.dataset.id);
+    delete section.dataset.id;
   });
 }
 
@@ -157,15 +247,52 @@ function decorateEyebrows(main) {
  */
 // eslint-disable-next-line import/prefer-default-export
 export function decorateMain(main) {
-  // hopefully forward compatible button decoration
-  decorateButtons(main);
-  decorateEyebrows(main);
   decorateIcons(main);
   buildAutoBlocks(main);
   decorateSections(main);
+  decorateSectionMetadata(main);
   decorateBlocks(main);
-  // add aria-label to links
-  a11yLinks(main);
+  decorateButtons(main);
+}
+
+/**
+ * Scrolls to an in-page target and moves keyboard focus to it.
+ * @param {Element} target element to reveal
+ * @param {boolean} smooth animate unless the user prefers reduced motion
+ */
+function revealTarget(target, smooth = true) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+  if (!target.hasAttribute('tabindex') && !target.matches('a, button, input, select, textarea, summary')) {
+    target.setAttribute('tabindex', '-1');
+  }
+  target.focus({ preventScroll: true });
+}
+
+/**
+ * Handles same-page anchor links (href="#id") in script, so they work even where the page
+ * is shown through a proxy or wrapper that breaks native fragment navigation (for example
+ * a <base> URL or a framed preview): scroll to the target, update the hash, move focus.
+ */
+function decorateInPageLinks() {
+  if (window.inPageLinksDecorated) return;
+  window.inPageLinksDecorated = true;
+  // capture phase on window: runs before any document-level click interception (e.g. a
+  // preview wrapper that routes every link), and only claims links to targets on this page
+  window.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target instanceof Element ? e.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    const id = decodeURIComponent(link.getAttribute('href').slice(1));
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    revealTarget(target);
+    try {
+      window.history.pushState(null, '', `${window.location.pathname}${window.location.search}#${id}`);
+    } catch { /* history may be unavailable in sandboxed frames */ }
+  }, true);
 }
 
 /**
@@ -175,8 +302,14 @@ export function decorateMain(main) {
 async function loadEager(doc) {
   document.documentElement.lang = 'en';
   decorateTemplateAndTheme();
-  if (getMetadata('breadcrumbs').toLowerCase() === 'true') {
-    doc.body.dataset.breadcrumbs = true;
+  decorateInPageLinks();
+  // page themes (metadata "Theme", comma-separated layers) each bring a stylesheet:
+  // /styles/themes/<theme>.css, loaded in order so later layers override earlier ones
+  const themes = getMetadata('theme').split(',').map((t) => toClassName(t.trim())).filter(Boolean);
+  // eslint-disable-next-line no-restricted-syntax
+  for (const theme of themes) {
+    // eslint-disable-next-line no-await-in-loop
+    await loadCSS(`${window.hlx.codeBasePath}/styles/themes/${theme}.css`);
   }
   const main = doc.querySelector('main');
   if (main) {
@@ -200,17 +333,16 @@ async function loadEager(doc) {
  * @param {Element} doc The container element
  */
 async function loadLazy(doc) {
-  autolinkModals(doc);
+  loadHeader(doc.querySelector('body > header'));
 
   const main = doc.querySelector('main');
   await loadSections(main);
 
   const { hash } = window.location;
-  const element = hash ? doc.getElementById(hash.substring(1)) : false;
-  if (hash && element) element.scrollIntoView();
+  const element = hash ? doc.getElementById(decodeURIComponent(hash.substring(1))) : false;
+  if (hash && element) revealTarget(element, false);
 
-  loadHeader(doc.querySelector('header'));
-  loadFooter(doc.querySelector('footer'));
+  loadFooter(doc.querySelector('body > footer'));
 
   loadCSS(`${window.hlx.codeBasePath}/styles/lazy-styles.css`);
   loadFonts();

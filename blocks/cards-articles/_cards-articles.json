@@ -1,0 +1,63 @@
+{
+  "definitions": [
+    {
+      "title": "Cards Articles",
+      "id": "cards-articles",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block",
+            "template": {
+              "name": "Cards Articles",
+              "filter": "cards-articles"
+            }
+          }
+        }
+      }
+    },
+    {
+      "title": "Article Card",
+      "id": "cards-articles-item",
+      "plugins": {
+        "xwalk": {
+          "page": {
+            "resourceType": "core/franklin/components/block/v1/block/item",
+            "template": {
+              "name": "Article Card",
+              "model": "cards-articles-item"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "cards-articles-item",
+      "fields": [
+        {
+          "component": "text",
+          "valueType": "string",
+          "name": "date",
+          "label": "Date",
+          "value": ""
+        },
+        {
+          "component": "richtext",
+          "valueType": "string",
+          "name": "text",
+          "label": "Title (heading with link)",
+          "value": ""
+        }
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "id": "cards-articles",
+      "components": [
+        "cards-articles-item"
+      ]
+    }
+  ]
+}
