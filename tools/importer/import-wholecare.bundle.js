@@ -359,8 +359,7 @@ var CustomImportScript = (() => {
     const nav = el("div");
     const utility = ["Provider Directory", "For Members"].map((label) => findLink(new RegExp(`^${label}$`, "i"))).filter(Boolean).map((a) => anchor(a.getAttribute("href"), clean(a.textContent)));
     addSection(nav, list(utility));
-    const logoP = el("p");
-    logoP.appendChild(image("/images/wholecare-logo.png", "Highmark Wholecare"));
+    const logoP = el("p", ":wholecare-logo:");
     const brandP = el("p");
     brandP.appendChild(anchor("/wholecare", "Highmark Wholecare"));
     addSection(nav, logoP, brandP);
@@ -412,9 +411,7 @@ var CustomImportScript = (() => {
       addSection(nav, el("p", `:chat-question: ${clean(toast.textContent)}`), el("p", ":close-white:"));
     }
     const footer = el("div");
-    const footerLogo = el("p");
-    footerLogo.appendChild(image("/images/wholecare-logo-white.png", "Highmark Wholecare"));
-    addSection(footer, footerLogo);
+    addSection(footer, el("p", ":wholecare-logo-white:"));
     const columns = [];
     Array.from(element.querySelectorAll(".footerList.desktop")).forEach((col) => {
       const title = col.querySelector(".footerColumnTitle, p");

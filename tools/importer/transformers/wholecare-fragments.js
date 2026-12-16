@@ -9,7 +9,7 @@
  *
  * nav sections, in order:
  *   utility  - Provider Directory, For Members
- *   brand    - logo image, then the link it goes to (AEM keeps no images inside links)
+ *   brand    - logo token, then the link it goes to (AEM keeps no images inside links)
  *   tools    - Careers, Join Our Mailing List, Contact Us, each led by an :icon: token
  *              (icons ship with the code in /icons; AEM keeps no images in lists)
  *   sections - the 3-level menu (top item, its groups, their links)
@@ -17,8 +17,8 @@
  *   search   - placeholder text + search results link
  *   announcement - CPT search notice led by :chat-question:, then :close-white:
  * footer sections: logo | three titled link lists | disclaimer
- * Logos are PNGs from /images (SVGs from the DAM fail Edge Delivery's image checks).
- * The header block turns tokens into icons and pairs the logo with its link.
+ * Logos are :wholecare-logo: / :wholecare-logo-white: tokens: the header and footer blocks
+ * show them from /icons, so they need no DAM asset (the header also links the logo).
  */
 export default function transform(hookName, element, payload) {
   if (hookName !== 'beforeTransform') return;
@@ -75,8 +75,8 @@ export default function transform(hookName, element, payload) {
     .map((a) => anchor(a.getAttribute('href'), clean(a.textContent)));
   addSection(nav, list(utility));
 
-  const logoP = el('p');
-  logoP.appendChild(image('/images/wholecare-logo.png', 'Highmark Wholecare'));
+  // logo: a :token: served from /icons (no DAM asset needed); the header links it
+  const logoP = el('p', ':wholecare-logo:');
   const brandP = el('p');
   brandP.appendChild(anchor('/wholecare', 'Highmark Wholecare'));
   addSection(nav, logoP, brandP);
@@ -135,9 +135,7 @@ export default function transform(hookName, element, payload) {
 
   // ---------- footer ----------
   const footer = el('div');
-  const footerLogo = el('p');
-  footerLogo.appendChild(image('/images/wholecare-logo-white.png', 'Highmark Wholecare'));
-  addSection(footer, footerLogo);
+  addSection(footer, el('p', ':wholecare-logo-white:'));
   const columns = [];
   Array.from(element.querySelectorAll('.footerList.desktop')).forEach((col) => {
     const title = col.querySelector('.footerColumnTitle, p');

@@ -71,6 +71,7 @@ function iconImage(name) {
   const img = document.createElement('img');
   img.src = `${window.hlx.codeBasePath}/icons/${name}.svg`;
   img.alt = name.startsWith('close') ? 'Close' : '';
+  if (name.startsWith('wholecare-logo')) img.alt = 'Highmark Wholecare';
   img.loading = 'eager';
   return img;
 }
