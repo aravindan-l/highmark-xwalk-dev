@@ -152,12 +152,36 @@ function buildColumns(section) {
  * loads and decorates the footer
  * @param {Element} block The footer block element
  */
+/**
+ * Footer content authored in AEM names its logo with a `:name:` token (rendered by Edge
+ * Delivery as span.icon), served from /icons, instead of a DAM image. Turns each token or
+ * icon span into an image of /icons/<name>.svg.
+ * @param {Element} root fragment root
+ */
+function tokensToImages(root) {
+  const image = (name) => {
+    const img = document.createElement('img');
+    img.src = `${window.hlx.codeBasePath}/icons/${name}.svg`;
+    img.alt = name.startsWith('wholecare-logo') ? 'Highmark Wholecare' : '';
+    return img;
+  };
+  root.querySelectorAll('span.icon').forEach((span) => {
+    const name = [...span.classList].find((c) => c.startsWith('icon-'))?.slice(5);
+    if (name) span.replaceWith(image(name));
+  });
+  root.querySelectorAll('p').forEach((p) => {
+    const m = p.textContent.trim().match(/^:([a-z0-9][a-z0-9_-]*):$/i);
+    if (m && !p.querySelector('img, a')) p.replaceChildren(image(m[1].toLowerCase()));
+  });
+}
+
 export default async function decorate(block) {
   const fragment = await fetchFooter();
   if (!fragment) return;
   const source = document.createElement('div');
   source.innerHTML = fragment.html;
   resolveImages(source, fragment.url);
+  tokensToImages(source);
   detectFragmentRoot(source);
 
   const sections = [...source.querySelectorAll(':scope > div')];

@@ -1,7 +1,7 @@
 {
   "mappings": [
-    "/content/aem-block-collection/:/",
-    "/content/aem-block-collection/metadata:/metadata.json",
-    "/content/aem-block-collection/configuration:/.helix/config.json"
+    "/content/highmark-xwalk-dev/:/",
+    "/content/highmark-xwalk-dev/metadata:/metadata.json",
+    "/content/highmark-xwalk-dev/configuration:/.helix/config.json"
   ]
 }

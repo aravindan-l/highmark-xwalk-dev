@@ -301,7 +301,7 @@ var CustomImportScript = (() => {
     out.push(wrapped(["strong"], anchor(absolute(data.joinNetwork || "/wholecare/join-our-network/getting-started", base), "Join our network")));
     out.push(sectionMeta({ style: "band, cta" }));
     main.replaceChildren(...out);
-    params.pageMetadata = { Theme: "engen, wholecare-modern" };
+    params.pageMetadata = { theme: "engen, wholecare-modern" };
   }
   function transform2(hookName, element, payload) {
     if (hookName === "beforeTransform") capture(element, payload);
@@ -337,7 +337,7 @@ var CustomImportScript = (() => {
       const img = el("img");
       img.src = src;
       img.alt = alt || "";
-      if (src.startsWith("/icons/")) img.setAttribute("data-local-src", src);
+      if (src.startsWith("/icons/") || src.startsWith("/images/")) img.setAttribute("data-local-src", src);
       return img;
     };
     const addSection = (container, ...children) => {
@@ -359,20 +359,15 @@ var CustomImportScript = (() => {
     const nav = el("div");
     const utility = ["Provider Directory", "For Members"].map((label) => findLink(new RegExp(`^${label}$`, "i"))).filter(Boolean).map((a) => anchor(a.getAttribute("href"), clean(a.textContent)));
     addSection(nav, list(utility));
-    const logo = element.querySelector("#logoHeader img.logoImage, img.logoImage");
-    const brandLink = anchor("/wholecare", "");
-    brandLink.appendChild(image(logo ? abs(logo.getAttribute("src")) : "", "Highmark Wholecare"));
+    const logoP = el("p", ":wholecare-logo:");
     const brandP = el("p");
-    brandP.appendChild(brandLink);
-    addSection(nav, brandP);
-    const tools = ["Careers", "Join Our Mailing List", "Contact Us"].map((label) => {
+    brandP.appendChild(anchor("/wholecare", "Highmark Wholecare"));
+    addSection(nav, logoP, brandP);
+    const TOOL_ICONS = { Careers: "careers", "Join Our Mailing List": "mail", "Contact Us": "help" };
+    const tools = Object.entries(TOOL_ICONS).map(([label, icon]) => {
       const a = findLink(new RegExp(`^${label}$`, "i"), true) || findLink(new RegExp(`^${label}$`, "i"));
       if (!a) return null;
-      const link = anchor(a.getAttribute("href"), "");
-      const icon = a.parentElement.querySelector("img.headerItemImage");
-      if (icon) link.appendChild(image(abs(icon.getAttribute("src")), ""));
-      link.appendChild(document.createTextNode(clean(a.textContent)));
-      return link;
+      return anchor(a.getAttribute("href"), `:${icon}: ${clean(a.textContent)}`);
     }).filter(Boolean);
     addSection(nav, list(tools));
     const menu = element.querySelector("nav.mainNav > ul.firstLevel") || element.querySelector("ul.firstLevel");
@@ -413,20 +408,10 @@ var CustomImportScript = (() => {
     addSection(nav, el("p", searchInput ? searchInput.getAttribute("placeholder") : "Search Keyword or Code"), searchP);
     const toast = element.querySelector(".toast-message .toast-info p, .toast-message p");
     if (toast) {
-      const message = el("p");
-      message.appendChild(image("/icons/chat-question.svg", ""));
-      message.appendChild(document.createTextNode(clean(toast.textContent)));
-      const close = el("p");
-      close.appendChild(image("/icons/close-white.svg", "Close"));
-      addSection(nav, message, close);
+      addSection(nav, el("p", `:chat-question: ${clean(toast.textContent)}`), el("p", ":close-white:"));
     }
     const footer = el("div");
-    const footerLogo = element.querySelector("#logoFooter img, img.logoFooterImg");
-    if (footerLogo) {
-      const p = el("p");
-      p.appendChild(image(abs(footerLogo.getAttribute("src")), "Highmark Wholecare"));
-      addSection(footer, p);
-    }
+    addSection(footer, el("p", ":wholecare-logo-white:"));
     const columns = [];
     Array.from(element.querySelectorAll(".footerList.desktop")).forEach((col) => {
       const title = col.querySelector(".footerColumnTitle, p");

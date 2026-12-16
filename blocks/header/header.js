@@ -63,6 +63,70 @@ function unwrapListParagraphs(root) {
 }
 
 /**
+ * Image for a site icon (/icons/<name>.svg).
+ * @param {string} name icon name
+ * @returns {HTMLImageElement}
+ */
+function iconImage(name) {
+  const img = document.createElement('img');
+  img.src = `${window.hlx.codeBasePath}/icons/${name}.svg`;
+  img.alt = name.startsWith('close') ? 'Close' : '';
+  if (name.startsWith('wholecare-logo')) img.alt = 'Highmark Wholecare';
+  img.loading = 'eager';
+  return img;
+}
+
+/**
+ * Brings nav content authored in AEM (Universal Editor) into the shape this block reads.
+ * AEM keeps no images inside links or lists, so there icons are `:name:` tokens (rendered by
+ * Edge Delivery as span.icon) and the logo sits next to its link instead of inside it.
+ * - icon tokens / icon spans become images of /icons/<name>.svg
+ * - a section holding just one image and one link becomes a linked logo
+ * @param {Element} root fragment root
+ */
+function normalizeAuthoredNav(root) {
+  root.querySelectorAll('span.icon').forEach((span) => {
+    const name = [...span.classList].find((c) => c.startsWith('icon-'))?.slice(5);
+    if (name) span.replaceWith(iconImage(name));
+  });
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    if (/:[a-z0-9][a-z0-9_-]*:/i.test(walker.currentNode.nodeValue)) nodes.push(walker.currentNode);
+  }
+  nodes.forEach((node) => {
+    const frag = document.createDocumentFragment();
+    node.nodeValue.split(/(:[a-z0-9][a-z0-9_-]*:)/i).forEach((part) => {
+      const m = part.match(/^:([a-z0-9][a-z0-9_-]*):$/i);
+      if (m) frag.append(iconImage(m[1].toLowerCase()));
+      else if (part) frag.append(document.createTextNode(part));
+    });
+    node.replaceWith(frag);
+  });
+  // no stray space between an icon and its label
+  root.querySelectorAll('img').forEach((img) => {
+    const next = img.nextSibling;
+    if (next && next.nodeType === Node.TEXT_NODE) next.nodeValue = next.nodeValue.replace(/^\s+/, '');
+  });
+
+  root.querySelectorAll(':scope > div').forEach((section) => {
+    if (section.querySelector('ul')) return;
+    const imgs = section.querySelectorAll('img');
+    const links = section.querySelectorAll('a[href]');
+    if (imgs.length !== 1 || links.length !== 1 || links[0].contains(imgs[0])) return;
+    const img = imgs[0];
+    const link = links[0];
+    if (!img.alt) img.alt = link.textContent.trim();
+    const linked = document.createElement('a');
+    linked.href = link.getAttribute('href');
+    linked.append(img.closest('picture') || img);
+    const p = document.createElement('p');
+    p.append(linked);
+    section.replaceChildren(p);
+  });
+}
+
+/**
  * Classifies a fragment section by its content.
  * @param {Element} section top-level section div
  * @returns {string} role name
@@ -383,6 +447,7 @@ export default async function decorate(block) {
   source.innerHTML = fragment.html;
   resolveImages(source, fragment.url);
   unwrapListParagraphs(source);
+  normalizeAuthoredNav(source);
 
   const roles = {};
   [...source.querySelectorAll(':scope > div')].forEach((section) => {
